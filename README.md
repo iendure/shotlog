@@ -8,6 +8,8 @@
 
 ### *Screenshot orchestration for Arch Linux.*
 
+> **Turn screenshot chaos into a searchable, chronological archive. 📸 Monitor-aware capture, active window detection, PNG/JPG with quality control, smart naming, Rofi browser, auto-archive. 🗂️ Silent mode, dry-run, portable Bash.**
+
 **A Declarative, Flag-Driven Screenshot Manager — Multi-Monitor Aware, Active Window Detection, Format & Quality Control (PNG/JPG, 0–100), Rofi Browsing, Chronological Auto-Archive, and a File Vault for Anything Above 45 KB.**
 
 [![Author](https://img.shields.io/badge/Author-ENDURE%20(%40iendure)-00e0af?style=for-the-badge)](https://github.com/iendure)
@@ -34,7 +36,7 @@
 
 ## Executive Summary & Quick Commands
 
-> Shotlog turns screenshot chaos into a chronological, searchable, chronologically-dated archive — with format, quality, monitor and naming control on every capture.
+> Shotlog turns screenshot chaos into a chronological, searchable, context-rich archive — with format, quality, monitor and naming control on every capture.
 
 Taking screenshots is easy. **Finding them three months later** is the hard part. Most screenshot tools dump timestamped PNGs into a single folder, then you spend minutes scrolling `~/Pictures` trying to find "that one terminal capture from the meeting". **ENDURE Shotlog** replaces that mess with a single auditable Bash script that:
 
@@ -55,7 +57,7 @@ Taking screenshots is easy. **Finding them three months later** is the hard part
 1. **Install runtime dependencies (Arch Linux family):**
 
 ~~~bash
-sudo pacman -Syu --needed scrot xdotool xprop xrandr rofi
+sudo pacman -Syu --needed scrot xdotool xorg-xprop xorg-xrandr rofi
 ~~~
 
 2. **Clone and install `shotlog` into your `$PATH`:**
@@ -81,10 +83,10 @@ shotlog a        # interactive area (ESC cancels cleanly)
 
 ## Table of Contents
 
-> Navigation map across shotlog's architecture, configuration surface, feature deep dives, troubleshooting, and ENDURE ecosystem links.
+> Navigation map across shotlog's architecture, configuration, feature deep dives, **use cases**, troubleshooting, and ENDURE ecosystem links.
 
 <details>
-<summary><strong>Expand Full Documentation Index (15+ Sections)</strong></summary>
+<summary><strong>Expand Full Documentation Index (20+ Sections)</strong></summary>
 
 * [Executive Summary & Quick Commands](#executive-summary)
 * [Why Shotlog Exists — The Problem It Solves](#why-shotlog)
@@ -99,9 +101,19 @@ shotlog a        # interactive area (ESC cancels cleanly)
   * [Silent Mode & Dry-Run](#silent-mode)
   * [Rofi Browsing & File Vault](#rofi-browsing)
   * [Auto-Archive](#auto-archive)
-* [Real-World Scenarios](#scenarios)
+* [Use Cases — 20 Real Scenarios](#use-cases)
+  * [Developers & Engineers](#use-case-dev)
+  * [Designers & Creators](#use-case-design)
+  * [Sysadmins & DevOps](#use-case-sysadmin)
+  * [Researchers & Writers](#use-case-research)
+  * [Security & Forensics](#use-case-security)
+  * [Students & Teachers](#use-case-education)
+  * [Content Creators & Streamers](#use-case-content)
+  * [Automation & Scripting](#use-case-automation)
+* [Keyboard Shortcuts & Bindings](#keybindings)
 * [Troubleshooting & Diagnostics](#troubleshooting)
 * [Frequently Asked Questions (FAQ)](#faq)
+* [Comparison with Other Tools](#comparison)
 * [SEO, GEO & ENDURE Ecosystem Links](#seo-geo-ecosystem)
 * [Common Search Terms](#common-search-terms)
 * [Tags](#tags)
@@ -172,7 +184,7 @@ A comparison with the default tools:
 
 **Design principles** (aligned with ENDURE philosophy):
 
-- **One tool, one job.** Shotlog captures screenshots. Archiving, browsing, and vaulting are *adjacent* operations (subcommands `k`, `e`, `v`), not coupled to capture.
+- **One tool, one job.** Shotlog captures screenshots. Archiving, browsing and vaulting are *adjacent* operations (subcommands `k`, `e`, `v`), not coupled to capture.
 - **Terminal-first.** Every operation is a subcommand; every option is a flag or env var. Rofi is a *visual* layer on top, not a requirement.
 - **No telemetry.** No network calls, no analytics. The only outbound effect is `notify-send` (opt-out via `--silent`).
 - **Built to last.** Pure Bash, POSIX-ish, depends only on long-lived Arch tools (`scrot`, `xdotool`, `xrandr`).
@@ -491,42 +503,178 @@ shotlog/
     └── 2026-12-07_19.43.png
 ~~~
 
-**Dry-run archive:**
+---
 
+## Use Cases — 20 Real Scenarios
+
+> Concrete situations where shotlog saves time, prevents mistakes, or unlocks a workflow that other tools do not support.
+
+### Developers & Engineers
+
+**1. Bug report capture with context.**
+When you file a GitHub issue, you need to show the app and the window title. `shotlog w` embeds both in the filename: `[firefox] - bug report page [pro@arch] #Screenshot.png`. The maintainer immediately knows what you captured.
+
+**2. Before/after refactor evidence.**
+Renaming a UI element? Use `shotlog w` before and after the change. The chronological archive (`shotlog k`) files both under the same date folder — side-by-side comparison is one `ls` away.
+
+**3. Documentation screenshots by window.**
+Writing a technical guide? `shotlog w` names each screenshot after the app you're showing (e.g., `[code] - main.py [pro@arch]`). When you assemble the guide, `ls -1 | grep '\[code\]'` gives you every screenshot of your editor.
+
+**4. Multi-monitor developer setups.**
+You have three monitors: code on the left, docs on the right, terminal on the middle. Instead of capturing all three (`shotlog d`), use `shotlog m` to grab **only** the monitor you need. No cropping after the fact.
+
+**5. Screenshot-driven PRs.**
+Add a screenshot to every pull request showing the visual change. `shotlog -f jpg -q 85 w` produces a small JPG (~200 KB) that GitHub accepts without compression, while preserving enough quality for reviewers to see the diff.
+
+### Designers & Creators
+
+**6. UI comparison across releases.**
+Tracking a design evolution over months? `shotlog a` (area) lets you crop the exact UI region. The auto-archive groups captures by date, so you can diff last month's UI against this month's with `shotlog e`.
+
+**7. Color palette extraction.**
+Take a screenshot with `shotlog -f png w`, open it in GIMP or Krita, extract the palette. PNG lossless means colors are exact, not approximated by JPEG compression artifacts.
+
+**8. Presentation prep.**
+You're building a slide deck and need 30 screenshots. `SHOTLOG_FORMAT=jpg SHOTLOG_QUALITY=95 shotlog d` in a loop produces consistent, high-quality JPGs. The smart naming already tells you which slide belongs where.
+
+**9. Mood board assembly.**
+`shotlog e` (explore) gives you a Rofi searchable list of every screenshot, sorted by newest. Type a keyword and jump straight to the mood board reference you captured last Tuesday.
+
+**10. Client review documentation.**
+`shotlog w` with the client's browser in focus captures the app name and title, so when you send screenshots to the client, they can trace each one to a specific page.
+
+### Sysadmins & DevOps
+
+**11. Server monitoring evidence.**
+`shotlog m` (monitor under cursor) captures only the monitoring dashboard, not your chat window next to it. Ideal for incident reports where you need clean evidence.
+
+**12. Config change before/after.**
+Editing `/etc/fstab`? `shotlog w` before and after. The timestamp in the filename proves the order of operations.
+
+**13. Cron job output capture.**
+Wrap shotlog in a cron entry with `--silent` to capture the desktop every N minutes during a debugging session. Zero output, no notifications, just a chronological record.
+
+**14. Remote SSH session documentation.**
+Screenshot your terminal with `shotlog w`. The filename contains `[xfce4-terminal] - user@host:~ [session]`, so you know exactly which SSH session you captured months later.
+
+**15. Multi-monitor incident response.**
+Cursor on the "wrong" monitor? `shotlog m` figures it out. No need to crop after the fact, no need to guess which monitor had the error.
+
+### Researchers & Writers
+
+**16. Source citation with URL in filename.**
+`shotlog w` while your browser shows the article — the filename embeds the article title. Six months later, `ls | grep "attention"` finds the screenshot without opening anything.
+
+**17. Interview transcription evidence.**
+Recording a research interview over video call? `shotlog -f jpg -q 90 d` captures the full call, timestamped, in the auto-archive tree. Every shot proves the date and the participants.
+
+**18. Book reference collection.**
+Reading a PDF on screen? `shotlog v` (vault, files >45 KB) is designed for this. It surfaces PDFs, HTML exports and large screenshots in a single Rofi browser, sorted by recency.
+
+### Security & Forensics
+
+**19. Incident evidence chain.**
+`shotlog -f png -q 100 w` produces lossless evidence with the exact app name and window title in the filename. The chronological archive preserves the chain-of-custody by date. No hidden metadata, no compression artifacts, no ambiguity.
+
+**20. Threat detection triage.**
+Spotting a suspicious login? `shotlog m` captures only the monitor with the login screen. The monitor-aware logic prevents accidentally including unrelated windows from other monitors.
+
+### Students & Teachers
+
+**21. Lecture slide capture.**
+Online class on the left monitor, notes on the right. `shotlog m` captures only the slides. No distracting desktop in the background.
+
+**22. Homework submission evidence.**
+Submit screenshots of your terminal output. `shotlog w` captures the terminal with the command visible in the filename: `[xfce4-terminal] - grading script [student@laptop]`. Proof that it ran, when it ran.
+
+**23. Study material archive.**
+Every screenshot you take during a semester lives under `2026/09/`, `2026/10/`, `2026/11/`, etc. Finding "that one diagram from week 6" is a Rofi search away.
+
+### Content Creators & Streamers
+
+**24. Thumbnail candidates.**
+Streaming a game? `shotlog d` captures the full desktop; the auto-archive keeps every capture by date. Browse with `shotlog e` to find the perfect frame for your thumbnail.
+
+**25. Before/after for tutorials.**
+Recording a "before" and "after" of a software change? Use `shotlog w` for both. The filenames sort alphabetically by timestamp — perfect for side-by-side video editing.
+
+**26. Reaction capture for editing.**
+`shotlog a` (area) lets you crop the exact region of your facecam for a reaction shot. Quality control (`-q 95`) preserves expression details.
+
+### Automation & Scripting
+
+**27. CI-style screenshot testing.**
+Wrap shotlog in a test script:
 ~~~bash
-$ SHOTLOG_DRY_RUN=true shotlog k
-i Organizing loose files in /a/media/pic/shotlog/ ...
-i [dry-run] mv '/a/media/pic/shotlog/2026-12-07_19.43.png' '/a/media/pic/shotlog/2026/12/2026-12-07/'
-✓ Archive complete.
+SHOTLOG_SILENT=true SHOTLOG_FORMAT=png shotlog -f png w
+# Compare against baseline with ImageMagick:
+compare baseline.png "$(ls -t shotlog/*/*/*.png | head -1)" diff.png
 ~~~
+If `diff.png` is empty, the UI hasn't changed.
 
-Nothing actually moved.
+**28. Periodic documentation generation.**
+Cron entry: every hour, capture the dashboard with `--silent`. Zero noise, all evidence. Combine with `shotlog k` nightly to keep the archive clean.
+
+**29. Slack/Discord bot integration.**
+On a keyboard shortcut, run `shotlog --silent -f jpg -q 90 a` then pipe to `curl -F file=@$(latest.png) $SLACK_WEBHOOK`. Instant screenshot sharing with zero friction.
+
+**30. Auto-upload to Nextcloud/Seafile.**
+After `shotlog k` (archive), rsync the `shotlog/` directory to your NAS. Everything is named consistently, so versioning just works.
 
 ---
 
-## Real-World Scenarios
+## Keyboard Shortcuts & Bindings
 
-> Concrete uses where shotlog saves time and prevents mistakes.
+> Wire shotlog into your existing hotkey system. The subcommands are designed for global bindings.
 
-### 1. Power developer documentation
+### XFCE (Application Shortcuts)
 
-You write a technical book. Every chapter has screenshots. `shotlog w` names each capture after the active editor window and the file you're editing. When you assemble the book, `ls` gives you exactly the filenames you need.
+Settings → Keyboard → Application Shortcuts:
 
-### 2. Cyber-security evidence collection
+| Shortcut | Command | Effect |
+| :--- | :--- | :--- |
+| `Print` | `shotlog d` | Full desktop, PNG |
+| `Shift+Print` | `shotlog w` | Active window, PNG |
+| `Ctrl+Print` | `shotlog m` | Monitor under cursor |
+| `Ctrl+Shift+Print` | `shotlog a` | Interactive area |
+| `Super+Print` | `shotlog e` | Rofi browser of all captures |
+| `Super+Shift+Print` | `shotlog v` | Rofi vault (files >45 KB) |
 
-You need to capture evidence during a live incident. `shotlog -f jpg -q 100 w` produces high-quality JPEGs with the suspicious app name and window title embedded. The chronological archive keeps each day's evidence isolated under its own folder.
+### i3 / bspwm / Openbox (sxhkd)
 
-### 3. UI/UX comparison over time
+~~~text
+Print
+    shotlog d
+shift + Print
+    shotlog w
+ctrl + Print
+    shotlog m
+ctrl + shift + Print
+    shotlog a
+super + Print
+    shotlog e
+~~~
 
-You're tracking a UI change across releases. `shotlog m` (monitor under cursor) captures only the UI, not the surrounding desktop. `shotlog e` opens a Rofi browser sorted by newest first, so you can compare side-by-side.
+### DWM / Xmonad / Qtile
 
-### 4. Cross-domain research
+~~~c
+/* dwm config.h */
+static const char *shotdesk[]  = { "shotlog", "d", NULL };
+static const char *shotwin[]   = { "shotlog", "w", NULL };
+static const char *shotmon[]   = { "shotlog", "m", NULL };
+static const char *shotarea[]  = { "shotlog", "a", NULL };
+~~~
 
-You read articles, save web page screenshots, note key quotes. `shotlog v` gives you a single fuzzy-searchable vault of *all* the files you care about — screenshots, PDFs, HTML exports — above 45 KB.
+### Scripted batch (bashrc aliases)
 
-### 5. Scripted automation
-
-You want screenshots every N minutes during a screen recording. `SHOTLOG_SILENT=true shotlog --silent -f jpg -q 80 d` inside a `cron` entry gives you clean JPEGs with zero output to pollute your logs.
+~~~bash
+alias sshot='shotlog a'
+alias wshot='shotlog w'
+alias dshot='shotlog d'
+alias mshot='shotlog m'
+alias shot-browse='shotlog e'
+alias shot-vault='shotlog v'
+~~~
 
 ---
 
@@ -541,10 +689,11 @@ You want screenshots every N minutes during a screen recording. `SHOTLOG_SILENT=
 | `Invalid SHOTLOG_QUALITY='150'` | Out of range | Use `0..100` |
 | `Area: selection cancelled by user` | You pressed ESC | Not an error — exit 0 |
 | `No monitor matched cursor position` | Cursor outside all monitor bounds | Check `xrandr` — usually a VM or remote session quirk |
-| Empty output file | Race condition on slow disk | Increase `SCROT_QUALITY_ARGS` dry-run first to confirm the command |
+| Empty output file | Race condition on slow disk | Verify with `SHOTLOG_DRY_RUN=true` first |
 | Rofi shows nothing in `e` | Empty directory (first run) | Take at least one screenshot first |
 | Notifications never appear | `notify-send` missing, or `--silent` active | Install `libnotify`; remove `--silent` |
 | Wayland session | `scrot`/`xdotool` require X11 | Use `grim` + `slurp`; shotlog is X11-only |
+| Filenames contain odd characters | Unusual window title | Expected; sanitizer replaces dangerous glyphs with `_` |
 
 ### Verifying the environment
 
@@ -599,6 +748,55 @@ You *can*, but you shouldn't — they fight for the same keybindings. Disable `x
 **Does it work on Wayland at all?**
 The `e` (explore), `v` (vault), `k` (archive) and `o` (open folder) subcommands work on Wayland. Only the capture subcommands (`w`, `d`, `m`, `a`) fail because they need X11.
 
+**How do I uninstall it?**
+Delete the symlink (`rm ~/.local/bin/shotlog`), delete the repo (`rm -rf ~/dev/shotlog`), and delete the archive (`rm -rf ~/Pictures/shotlog`). The script writes no config outside your `$HOME` and no system files.
+
+**Can I contribute translations?**
+Yes. The script is English-only by design (per ENDURE style guide), but the README can be localized. Open a PR with a `README.es.md` or `README.pt.md` alongside the main `README.md`.
+
+**Why is the file size limit for the vault exactly 45 KB?**
+Empirical: screenshots of full windows are usually 100-500 KB, while tiny UI captures are often 10-40 KB. The `45 KB` threshold filters out "routine" small captures and keeps the vault focused on substantive images, PDFs and documents.
+
+---
+
+## Comparison with Other Tools
+
+> How shotlog compares to the alternatives that are popular in the Arch / X11 community.
+
+| Feature | shotlog | scrot | maim | flameshot | xfce4-screenshooter | grim (Wayland) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Active window | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Full desktop | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Monitor under cursor | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Area selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| PNG/JPG choice | ✅ | manual | ✅ | ❌ | manual | ✅ |
+| Quality 0-100 | ✅ | manual | ✅ | GUI only | manual | ✅ |
+| App name in filename | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Window title in filename | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Chronological archive | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Rofi browser | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Cross-file vault | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Silent mode | ✅ | partial | ✅ | ❌ | ❌ | ✅ |
+| Dry-run | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Pure Bash / shell | ✅ | ✅ (C) | ✅ (C) | ❌ (Qt) | ✅ (C) | ✅ (C) |
+| No daemon | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| Wayland support | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+
+**When to use something else:**
+
+- **Wayland session?** Use `grim` + `slurp` + `wl-copy`. Shotlog is X11 by design.
+- **GUI-first workflow?** Use `flameshot` for annotation and sharing built into the tool.
+- **Screenshot of a *region* with annotation?** `flameshot` or `spectacle` (KDE) have built-in editing.
+- **Just need a raw screenshot, no archive?** `scrot` alone is fine.
+
+**When to use shotlog:**
+
+- You take many screenshots and need to *find them later*.
+- You want monitor-aware captures on multi-monitor setups.
+- You want PNG or JPG with quality control from a flag or env var.
+- You want a Rofi browser without a database.
+- You want silent, scriptable, dry-runnable captures for automation.
+
 ---
 
 ## SEO, GEO & ENDURE Ecosystem Links
@@ -636,6 +834,23 @@ silent screenshot · dry-run screenshot · screenshot dry-run ·
 screenshot command line · screenshot cli · screenshot keyboard shortcut · scrot keybinding ·
 screenshot workflow · developer screenshot tool · sysadmin screenshot tool ·
 cyber security evidence · ui ux screenshot · ui regression screenshot · documentation screenshots ·
+arch linux screenshot manager · endeavouros screenshot manager · cachyos screenshot manager ·
+screenshot tool xfce · screenshot tool i3 · screenshot tool bspwm · screenshot tool openbox ·
+screenshot tool dwm · screenshot tool awesome · screenshot tool xmonad ·
+multi monitor screenshot tool · dual monitor screenshot · triple monitor screenshot ·
+region screenshot · area screenshot linux · window screenshot linux · fullscreen screenshot linux ·
+scrot active window · scrot specific window · scrot monitor · scrot multiple monitors ·
+scrot command line · scrot examples · scrot options ·
+rofi screenshot browser · rofi file browser · rofi file launcher ·
+screenshot keyboard shortcuts linux · screenshot hotkey linux · print screen linux ·
+screenshot x11 · screenshot xorg · screenshot xdotool · screenshot xrandr ·
+screenshot archive tool linux · screenshot vault linux · screenshot organization ·
+bash screenshot automation · shell script screenshot · cron screenshot ·
+forensic screenshot · evidence collection screenshot · incident response screenshot ·
+ui regression testing · visual regression linux · screenshot diff linux ·
+content creator screenshot · streamer screenshot · youtuber screenshot ·
+teacher screenshot tool · student screenshot tool · student arch linux ·
+screenshot for documentation · documentation screenshot workflow ·
 endure · @iendure · Fernando José Caicedo Albarello
 </sub>
 
@@ -643,10 +858,12 @@ endure · @iendure · Fernando José Caicedo Albarello
 
 <sub>
 screenshot · screenshot-manager · screenshot-tool · scrot · rofi · xdotool · xprop · xrandr ·
-linux · arch-linux · endeavouros · cachyos · manjaro · x11 · xfce · i3 · bspwm · openbox ·
+linux · arch-linux · endeavouros · cachyos · manjaro · x11 · xfce · i3 · bspwm · openbox · dwm ·
 bash · shell-script · cli-tools · devops-tools · sysadmin · productivity ·
 self-hosted · open-source · privacy-first · no-telemetry · scriptable ·
 multi-monitor · smart-naming · auto-archive · file-vault ·
+active-window · monitor-aware · quality-control · format-control · silent-mode · dry-run ·
+wayland-alternative · x11-only · keyboard-shortcuts · hotkeys ·
 endure · built-to-last
 </sub>
 
