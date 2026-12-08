@@ -1,0 +1,460 @@
+#!/usr/bin/env bash
+# -*- coding: utf-8 -*-
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+# ==============================================================================
+# Component: Shotlog Manager
+# Script: bin/shotlog
+# Project: https://ego.cx/software/en/shotlog
+# Repository: https://github.com/egocx/shotlog
+# ==============================================================================
+# Author: @egocx
+# Version: 2.2.0
+# Updated: 2026-12-07
+# Created: 2024-05-20
+# ==============================================================================
+# 🚀 PROJECT: "Shotlog Manager"
+# 🎯 PROMISE: "High-performance screenshot orchestration for Arch Linux."
+# ==============================================================================
+# 📖 DESCRIPTION: Advanced screenshot manager designed for organized workflows.
+# Handles multi-monitor setups, active window detection, and automated
+# chronological archiving. Features Rofi integration for visual exploration.
+# Now with configurable output format (png|jpg) and quality control (0-100).
+# ==============================================================================
+# 🛡️ SECURITY: set -euo pipefail, path sanitization, dependency validation
+# 🌐 COMPATIBILITY: Arch, EndeavourOS, CachyOS, Manjaro (X11 Focus)
+# ✨ FEATURES:
+#     1. Smart Naming        (timestamp + App -- Title + session tag)
+#     2. Monitor Awareness   (captures only the screen under the cursor)
+#     3. File Vault          (search + open any file above 45k)
+#     4. Auto-Archive        (chronological YYYY/MM/YYYY-MM-DD tree)
+#     5. Format Control      (png | jpg via $SHOTLOG_FORMAT or -f flag)
+#     6. Quality Control     (0..100 via $SHOTLOG_QUALITY or -q flag)
+#     7. Dry-Run             ($SHOTLOG_DRY_RUN=true to audit actions)
+#     8. Desktop Notify      (optional notify-send feedback)
+# 🎯 USE CASES: - Power Developer Documentation - Cyber-Security Evidence - UI/UX
+# 👥 AVATARS: [Arch Newbie | Power Dev | Cyber Pro | DevOps | Hoppers]
+# ==============================================================================
+# 🧩 CONFIGURATION (env vars):
+#
+#   SHOTLOG_FORMAT   Output format: png (default) | jpg | jpeg
+#   SHOTLOG_QUALITY  JPEG quality: 0 (scrot default) .. 100 (max)
+#                    Ignored for PNG (lossless by design).
+#   SHOTLOG_DEBUG    true → verbose per-step trace
+#   SHOTLOG_DRY_RUN  true → print actions without executing scrot
+#   PIC              Override base directory (default: xdg PICTURES)
+#
+# 🧩 USAGE EXAMPLES:
+#
+#   shotlog a                          # area capture (ESC / right-click cancels cleanly)
+#   shotlog w                     # capture active window (defaults)
+#   shotlog -f jpg w              # active window as JPEG
+#   shotlog -f jpg -q 95 d        # full desktop as JPEG quality 95
+#   shotlog -f png a              # area as PNG (quality ignored)
+#   shotlog -q 0 w                # active window JPEG, scrot default quality
+#   SHOTLOG_FORMAT=jpg shotlog w  # same via env var
+#   shotlog --version             # print version + defaults
+#   shotlog --help                # full help
+#
+# 🧩 EXIT CODES:
+#
+#   0  success
+#   1  generic error (missing command, invalid argument, capture failed)
+#   2  invalid format / quality value
+# ==============================================================================
+
+set -euo pipefail
+IFS=$'\n\t'
+
+# --- Metadata -----------------------------------------------------------------
+readonly SCRIPT_VERSION="2.2.0"
+readonly SCRIPT_NAME="shotlog"
+readonly PROJECT_URL="https://ego.cx/software/en/shotlog"
+readonly REPO_URL="https://github.com/egocx/shotlog"
+readonly AUTHOR_HANDLE="@egocx"
+
+# --- Configuration & Environment ---------------------------------------------
+# Base directories (respect xdg-user-dir, allow PIC override)
+readonly DEFAULT_DIR="${PIC:-$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")}"
+readonly SHOTLOG_DIR="$DEFAULT_DIR/shotlog"
+
+# Session tag (used in filenames); safe fallback so filenames never break
+: "${SESSION:=${DESKTOP_SESSION:-linux}}"
+: "${SHOTLOG_FORMAT:=png}"
+: "${SHOTLOG_QUALITY:=90}"
+: "${SHOTLOG_DEBUG:=false}"
+: "${SHOTLOG_DRY_RUN:=false}"
+
+# Colors (only emit ANSI when stdout is a TTY)
+if [[ -t 1 ]]; then
+    readonly RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[0;33m'
+    readonly BLUE='\033[0;34m' CYAN='\033[0;36m' BOLD='\033[1m' RESET='\033[0m'
+else
+    readonly RED='' GREEN='' YELLOW='' BLUE='' CYAN='' BOLD='' RESET=''
+fi
+
+# --- Logging helpers ----------------------------------------------------------
+log_info()    { echo -e "${BLUE}${BOLD}i${RESET} $1"; }
+log_success() { echo -e "${GREEN}${BOLD}✓${RESET} $1"; }
+log_warn()    { echo -e "${YELLOW}${BOLD}!${RESET} $1" 1>&2; }
+log_err()     { echo -e "${RED}${BOLD}x${RESET} $1" 1>&2; }
+log_debug()   { [[ "$SHOTLOG_DEBUG" == "true" ]] && echo -e "${CYAN}${BOLD}·${RESET} [debug] $1" 1>&2 || true; }
+
+die() {
+    local msg="$1" code="${2:-1}"
+    log_err "$msg"
+    exit "$code"
+}
+
+# Optional desktop notification (silently no-op when notify-send missing)
+notify() {
+    command -v notify-send &>/dev/null && notify-send --icon=camera-photo \
+        --app-name="Shotlog" "$@" || true
+}
+
+# --- Dependency validation ----------------------------------------------------
+need_cmd() {
+    command -v "$1" &>/dev/null \
+        || die "Required command '$1' not found. Install it and retry." 1
+}
+
+for cmd in scrot xdotool xprop xrandr rofi; do
+    need_cmd "$cmd"
+done
+log_debug "All required commands present: scrot xdotool xprop xrandr rofi"
+
+# --- Format & quality validation ----------------------------------------------
+normalize_format() {
+    case "${1,,}" in
+        jpg|jpeg) printf '%s\n' "jpg" ;;
+        png)      printf '%s\n' "png" ;;
+        *)        return 1 ;;
+    esac
+}
+
+validate_quality() {
+    local q="$1"
+    [[ "$q" =~ ^[0-9]+$ ]] || return 1
+    (( q >= 0 && q <= 100 ))
+}
+
+# Apply & validate user configuration
+if ! SHOTLOG_FORMAT=$(normalize_format "$SHOTLOG_FORMAT"); then
+    die "Invalid SHOTLOG_FORMAT='$SHOTLOG_FORMAT' (expected: png | jpg | jpeg)" 2
+fi
+if ! validate_quality "$SHOTLOG_QUALITY"; then
+    die "Invalid SHOTLOG_QUALITY='$SHOTLOG_QUALITY' (expected: 0..100)" 2
+fi
+
+log_debug "Format: $SHOTLOG_FORMAT | Quality: $SHOTLOG_QUALITY | Dry-run: $SHOTLOG_DRY_RUN"
+
+# Build the scrot quality argument array once; reused by every capture function.
+# Empty array when format != jpg or quality == 0 → scrot uses its own default.
+SCROT_QUALITY_ARGS=()
+if [[ "$SHOTLOG_FORMAT" == "jpg" ]] && (( SHOTLOG_QUALITY > 0 )); then
+    SCROT_QUALITY_ARGS=(-q "$SHOTLOG_QUALITY")
+fi
+
+# --- CLI pre-scan (extracts -f/--format and -q/--quality from anywhere) -------
+# Preserves backward compatibility: original subcommands are untouched.
+_cli_args=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -f|--format)
+            [[ $# -ge 2 ]] || die "Option '$1' requires a value (png | jpg | jpeg)." 2
+            if ! SHOTLOG_FORMAT=$(normalize_format "$2"); then
+                die "Invalid format '$2' (expected: png | jpg | jpeg)." 2
+            fi
+            shift 2
+            ;;
+        -q|--quality)
+            [[ $# -ge 2 ]] || die "Option '$1' requires a value (0..100)." 2
+            if ! validate_quality "$2"; then
+                die "Invalid quality '$2' (expected: 0..100)." 2
+            fi
+            SHOTLOG_QUALITY="$2"
+            shift 2
+            ;;
+        --)
+            shift
+            _cli_args+=("$@")
+            break
+            ;;
+        *)
+            _cli_args+=("$1")
+            shift
+            ;;
+    esac
+done
+set -- "${_cli_args[@]}"
+
+# Rebuild quality args after CLI override (order matters)
+SCROT_QUALITY_ARGS=()
+if [[ "$SHOTLOG_FORMAT" == "jpg" ]] && (( SHOTLOG_QUALITY > 0 )); then
+    SCROT_QUALITY_ARGS=(-q "$SHOTLOG_QUALITY")
+fi
+
+# --- Derived paths (DATE_DIR is computed lazily after pre-scan) ---------------
+compute_date_dir() {
+    printf '%s\n' "$SHOTLOG_DIR/$(date '+%Y/%m/%Y-%m-%d')"
+}
+
+# --- Filename sanitization ----------------------------------------------------
+# Preserves Spanish characters (áéíóúñ) as requested; strips shell-dangerous
+# glyphs while keeping spaces, dashes, and Unicode letters intact.
+sanitize_filename() {
+    local filename="$1"
+    filename="${filename,,}"
+    filename=$(echo "$filename" | sed -E 's/[<>«»¢„“”µ\|!\$%&\/\?\*\\\^:;,]+/_/g')
+    filename="${filename#_}"
+    filename="${filename%_}"
+    printf '%s\n' "$filename"
+}
+
+# --- Filename generation ------------------------------------------------------
+# Pattern: <timestamp>_<App> - <Title> [<session>] #Screenshot.<ext>
+generate_filename() {
+    local window_id app_name="" window_title="" combined_name sanitized_title timestamp
+
+    window_id=$(xdotool getactivewindow 2>/dev/null || echo "")
+    if [[ -n "$window_id" ]]; then
+        app_name=$(xprop -id "$window_id" WM_CLASS 2>/dev/null | awk -F '"' '{print $4}')
+        window_title=$(xprop -id "$window_id" _NET_WM_NAME 2>/dev/null | awk -F '"' '{print $2}')
+    fi
+
+    combined_name="[${app_name:-System}] - ${window_title:-Desktop}"
+    sanitized_title=$(sanitize_filename "$(echo "$combined_name" | cut -c1-65)")
+    timestamp=$(date '+%Y-%m-%d_%H.%M.%S_%N')
+
+    printf '%s_%s [%s] #Screenshot.%s\n' \
+        "$timestamp" "$sanitized_title" "$SESSION" "$SHOTLOG_FORMAT"
+}
+
+# --- Internal capture helper --------------------------------------------------
+# Runs scrot with configured quality args, distinguishes user-cancel from real
+# errors, respects dry-run, notifies on success. Never dies on user cancel.
+_run_scrot() {
+    local label="$1"; shift
+    local filepath="$1"; shift
+    local extra_args=("$@")
+
+    # Dry-run: print the exact command that WOULD run
+    if [[ "$SHOTLOG_DRY_RUN" == "true" ]]; then
+        # Build display string without relying on global IFS
+        local display="scrot"
+        local a
+        for a in "${SCROT_QUALITY_ARGS[@]}"; do display+=" $a"; done
+        for a in "${extra_args[@]}";       do display+=" $a"; done
+        display+=" $filepath"
+        log_info "[dry-run] $display"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$filepath")"
+
+    # Capture scrot stderr to distinguish cancel vs real failure
+    local err_file
+    err_file=$(mktemp)
+    # shellcheck disable=SC2064
+    trap "rm -f '$err_file'" RETURN
+
+    if scrot "${SCROT_QUALITY_ARGS[@]}" "${extra_args[@]}" "$filepath" 2>"$err_file"; then
+        log_success "$label: $(basename "$filepath")"
+        notify "Screenshot saved" "$(basename "$filepath")"
+        return 0
+    fi
+
+    # scrot -s returns non-zero when the user cancels (ESC / right-click).
+    # That is NOT an error — report it cleanly and exit 0.
+    if grep -q "Key was pressed" "$err_file" 2>/dev/null; then
+        log_warn "$label: selection cancelled by user."
+        return 0
+    fi
+
+    # Real scrot failure — include scrot's stderr in the message
+    local err_msg
+    err_msg=$(<"$err_file" 2>/dev/null || true)
+    die "scrot failed ($label): ${err_msg:-unknown error}" 1
+}
+
+# --- Capture functions --------------------------------------------------------
+capture_active_window() {
+    local filepath; filepath="$(compute_date_dir)/$(generate_filename)"
+    _run_scrot "Window" "$filepath" -u
+}
+
+capture_desktop() {
+    local filepath; filepath="$(compute_date_dir)/$(generate_filename)"
+    _run_scrot "Desktop" "$filepath"
+}
+
+capture_current_screen() {
+    local x y width height x_off y_off screen_data geometry filepath
+
+    eval "$(xdotool getmouselocation --shell)"
+    log_debug "Mouse at ($X, $Y); locating monitor"
+
+    screen_data=$(xrandr --query | grep " connected" | awk '{print $3}')
+
+    while read -r geometry; do
+        width=${geometry%x*}
+        height=${geometry#*x}; height=${height%+*}
+        x_off=${geometry##*+}
+        y_off=${geometry#*+}; y_off=${y_off%%+*}
+
+        if (( X >= x_off && X < x_off + width && Y >= y_off && Y < y_off + height )); then
+            log_debug "Matched monitor geometry: ${width}x${height}+${x_off}+${y_off}"
+            filepath="$(compute_date_dir)/$(generate_filename)"
+            _run_scrot "Monitor" "$filepath" -a "${x_off},${y_off},${width},${height}"
+            return 0
+        fi
+    done <<< "$screen_data"
+
+    die "No monitor matched cursor position ($X,$Y)." 1
+}
+
+capture_area() {
+    local filepath; filepath="$(compute_date_dir)/$(generate_filename)"
+    log_info "Select an area with the mouse (press ESC or right-click to cancel)..."
+    _run_scrot "Area" "$filepath" -s
+}
+
+# --- Utility commands ---------------------------------------------------------
+open_folder() {
+    local dir; dir="$(compute_date_dir)"
+    mkdir -p "$dir"
+    log_info "Opening $dir"
+    xdg-open "$dir"
+}
+
+explore_captures() {
+    local selected_file
+    selected_file=$(find "$SHOTLOG_DIR" -type f -iname "*.png" \
+        -printf "%T@ %p\n" 2>/dev/null | sort -nr | cut -d' ' -f2- \
+        | rofi -dmenu -i -p "@egocx Explore") || true
+    [[ -n "${selected_file:-}" ]] && xdg-open "$selected_file" || log_warn "No file selected."
+}
+
+filesvault() {
+    local selected_file
+    selected_file=$(find "$SHOTLOG_DIR" -type f \
+        \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \
+           -o -iname "*.html" -o -iname "*.txt" -o -iname "*.pdf" \) \
+        -size +45k -printf "%T@ %p\n" 2>/dev/null | sort -nr | cut -d' ' -f2- \
+        | rofi -dmenu -i -p "@egocx Vault") || true
+    [[ -n "${selected_file:-}" ]] && xdg-open "$selected_file" || log_warn "No file selected."
+}
+
+archive_images() {
+    log_info "Organizing loose files in $SHOTLOG_DIR/ ..."
+    find "$SHOTLOG_DIR" -maxdepth 1 -type f -iname "*.png" -print0 \
+    | while IFS= read -r -d '' file; do
+        local date_taken archive_target
+        date_taken=$(date -r "$file" '+%Y-%m-%d')
+        archive_target="$SHOTLOG_DIR/${date_taken//-/\/}/$date_taken"
+        mkdir -p "$archive_target"
+        if [[ "$SHOTLOG_DRY_RUN" == "true" ]]; then
+            log_info "[dry-run] mv '$file' '$archive_target/'"
+        else
+            mv "$file" "$archive_target/"
+            log_debug "archived: $(basename "$file") → $archive_target"
+        fi
+    done
+    log_success "Archive complete."
+}
+
+# --- Help & version -----------------------------------------------------------
+show_version() {
+    cat <<EOF
+${BOLD}${SCRIPT_NAME}${RESET} v${SCRIPT_VERSION}
+
+Author:      ${AUTHOR_HANDLE}
+Project:     ${PROJECT_URL}
+Repository:  ${REPO_URL}
+Format:      ${SHOTLOG_FORMAT}
+Quality:     ${SHOTLOG_QUALITY}$([[ "$SHOTLOG_FORMAT" == "jpg" && $SHOTLOG_QUALITY -eq 0 ]] && echo " (scrot default)")
+Storage:     ${SHOTLOG_DIR}
+Today's dir: $(compute_date_dir)
+Dry-run:     ${SHOTLOG_DRY_RUN}
+Debug:       ${SHOTLOG_DEBUG}
+EOF
+}
+
+show_help() {
+    cat <<EOF
+${BOLD}${CYAN}@egocx Shotlog Manager${RESET} v${SCRIPT_VERSION}
+
+${BOLD}DESCRIPTION${RESET}
+  Screenshot orchestration for Arch Linux. Handles multi-monitor setups,
+  active window detection, and chronological archiving. Rofi-integrated
+  for visual browsing.
+
+${BOLD}USAGE${RESET}
+  shotlog [OPTIONS] <command>
+
+${BOLD}OPTIONS${RESET}
+  -f, --format <png|jpg|jpeg>   Output format (default: png, or \$SHOTLOG_FORMAT)
+  -q, --quality <0..100>        JPEG quality: 0=scrot default, 100=max
+                                (ignored for PNG — lossless by design)
+  -h, --help                    Show this help and exit
+  -V, --version                 Show version and current defaults
+
+${BOLD}COMMANDS${RESET}
+  w, window, active            Capture active window
+  d, desktop, full             Capture all monitors combined
+  m, monitor, screen, s        Capture the monitor under the cursor
+  a, area, crop, selection     Select an area interactively
+  o, open, home                Open today's folder
+  e, explore, browse           Browse captures via Rofi
+  k, archive, sort, clean      Organize loose PNGs into YYYY/MM/YYYY-MM-DD
+  v, vault, find               Search any file above 45k via Rofi
+  -h, --help, help             Show this help
+
+${BOLD}ENVIRONMENT${RESET}
+  SHOTLOG_FORMAT    png | jpg | jpeg               (default: png)
+  SHOTLOG_QUALITY   0..100                         (default: 90)
+  SHOTLOG_DEBUG     true|false                     (default: false)
+  SHOTLOG_DRY_RUN   true|false                     (default: false)
+  PIC               Base directory (default: xdg-user-dir PICTURES)
+  SESSION           Session tag in filenames (default: \$DESKTOP_SESSION)
+
+${BOLD}EXAMPLES${RESET}
+  shotlog a                          # area capture (ESC / right-click cancels cleanly)
+  shotlog w                          # active window, default PNG @ 90 (ignored)
+  shotlog -f jpg w                   # active window as JPEG quality 90
+  shotlog -f jpg -q 95 d             # full desktop JPEG quality 95
+  shotlog -f jpeg -q 0 s             # monitor under cursor, JPEG scrot default
+  shotlog -q 75 a                    # area, PNG (quality ignored)
+  SHOTLOG_FORMAT=jpg shotlog w       # same as -f jpg, via env var
+  shotlog --version                  # print version + active defaults
+
+${BOLD}STORAGE${RESET}
+  Base:       ${SHOTLOG_DIR}
+  Today:      $(compute_date_dir)
+  Pattern:    <timestamp>_<App> - <Title> [<session>] #Screenshot.<ext>
+
+${BOLD}EXIT CODES${RESET}
+  0  success, or user cancelled an interactive selection
+  1  generic error (missing command, capture failed)
+  2  invalid format or quality value
+
+${BOLD}KEYWORDS${RESET}
+  Arch Linux · Automation · Productivity · ${AUTHOR_HANDLE}
+EOF
+}
+
+# --- Main dispatch ------------------------------------------------------------
+case "${1:-}" in
+    w|win|window|active)             capture_active_window ;;
+    d|de|wm|desktop|full)            capture_desktop ;;
+    m|display|monitor|s|scr|screen)  capture_current_screen ;;
+    a|area|c|crop|selection|i)       capture_area ;;
+    .|~|o|f|home|open)               open_folder ;;
+    e|ex|explore|x|browse)           explore_captures ;;
+    k|archive|sort|move|clean)       archive_images ;;
+    v|nav|vault|files|find|baul)     filesvault ;;
+    -V|--version|version)            show_version ;;
+    -h|--help|help)                  show_help ;;
+    "")                              show_help; exit 1 ;;
+    *)                               show_help; exit 1 ;;
+esac
