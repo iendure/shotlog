@@ -4,9 +4,9 @@
 
 **A Declarative, Flag-Driven Screenshot Manager — Multi-Monitor Aware, Active Window Detection, Format & Quality Control (PNG/JPG, 0–100), Rofi Browsing, Chronological Auto-Archive, and a File Vault for Anything Above 45 KB.**
 
-`#screenshot` `#linux` `#arch-linux` `#bash` `#xfce` `#scrot` `#rofi` `#productivity` `#sysadmin` `#endure` `#shotlog`
-
 <a href="https://endure.digital" title="ENDURE Shotlog — Screenshot orchestration for Arch Linux"><img src="https://raw.githubusercontent.com/iendure/shotlog/refs/heads/main/og-image.jpg" alt="ENDURE Shotlog — Screenshot orchestration for Arch Linux" width="100%" /></a>
+
+`#screenshot` `#linux` `#arch-linux` `#bash` `#xfce` `#scrot` `#rofi` `#productivity` `#sysadmin` `#endure` `#shotlog`
 
 [![Author](https://img.shields.io/badge/Author-ENDURE%20(%40iendure)-00e0af?style=for-the-badge)](https://github.com/iendure)
 [![Website](https://img.shields.io/badge/Garden-endure.digital-111317?style=for-the-badge)](https://endure.digital)
