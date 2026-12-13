@@ -916,7 +916,7 @@ endure · built-to-last
       "license": "https://opensource.org/licenses/MIT",
       "author": { "@id": "https://eik.soy.cx/resume#person" },
       "programmingLanguage": "Bash",
-      "softwareVersion": "2.2.0",
+      "softwareVersion": "2.2.1",
       "keywords": "screenshot manager, scrot, rofi, arch linux, x11, multi-monitor, active window, screenshot vault, screenshot archive",
       "sameAs": [
         "https://endure.digital/en/lab/",
