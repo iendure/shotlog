@@ -2,7 +2,7 @@
 
 > **Turn screenshot chaos into a searchable, chronological archive. 📸 Monitor-aware capture, active window detection, PNG/JPG with quality control, smart naming, Rofi browser, auto-archive. 🗂️ Silent mode, dry-run, portable Bash.**
 
-📦 **Repo on Github:** [github.com/iendure/autostart-xfce](https://github.com/iendure/autostart-xfce/) · **ENDURE Apps:**  [apps.endure.digital](https://apps.endure.digital/)
+📦 **Repo on Github:** [github.com/iendure/shotlog](https://github.com/iendure/shotlog/) · **ENDURE Apps:**  [apps.endure.digital](https://apps.endure.digital/)
 
 &nbsp;
 
