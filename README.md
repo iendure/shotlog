@@ -2,9 +2,9 @@
 
 > **Turn screenshot chaos into a searchable, chronological archive. 📸 Monitor-aware capture, active window detection, PNG/JPG with quality control, smart naming, Rofi browser, auto-archive. 🗂️ Silent mode, dry-run, portable Bash.**
 
-**A Declarative, Flag-Driven Screenshot Manager — Multi-Monitor Aware, Active Window Detection, Format & Quality Control (PNG/JPG, 0–100), Rofi Browsing, Chronological Auto-Archive, and a File Vault for Anything Above 45 KB.**
-
 <a href="https://endure.digital" title="ENDURE Shotlog — Screenshot orchestration for Arch Linux"><img src="https://raw.githubusercontent.com/iendure/shotlog/refs/heads/main/og-image.jpg" alt="ENDURE Shotlog — Screenshot orchestration for Arch Linux" width="100%" /></a>
+
+**A Declarative, Flag-Driven Screenshot Manager — Multi-Monitor Aware, Active Window Detection, Format & Quality Control (PNG/JPG, 0–100), Rofi Browsing, Chronological Auto-Archive, and a File Vault for Anything Above 45 KB.**
 
 `#screenshot` `#linux` `#arch-linux` `#bash` `#xfce` `#scrot` `#rofi` `#productivity` `#sysadmin` `#endure` `#shotlog`
 
