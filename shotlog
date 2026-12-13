@@ -5,11 +5,11 @@ export LC_ALL=C.UTF-8
 # ==============================================================================
 # Component: Shotlog Manager
 # Script: bin/shotlog
-# Project: https://ego.cx/software/en/shotlog
-# Repository: https://github.com/egocx/shotlog
+# Project: https://endure.digital/en/lab
+# Repository: https://github.com/iendure/shotlog
 # ==============================================================================
-# Author: @egocx
-# Version: 2.2.0
+# Author: @iendure
+# Version: 2.2.1
 # Updated: 2026-12-07
 # Created: 2024-05-20
 # ==============================================================================
@@ -31,7 +31,8 @@ export LC_ALL=C.UTF-8
 #     5. Format Control      (png | jpg via $SHOTLOG_FORMAT or -f flag)
 #     6. Quality Control     (0..100 via $SHOTLOG_QUALITY or -q flag)
 #     7. Dry-Run             ($SHOTLOG_DRY_RUN=true to audit actions)
-#     8. Desktop Notify      (optional notify-send feedback)
+#     8. Desktop Notify      (optional notify-send feedback, disabled by --silent)
+#     9. Silent Mode         (--silent suppresses notifications and info output)
 # 🎯 USE CASES: - Power Developer Documentation - Cyber-Security Evidence - UI/UX
 # 👥 AVATARS: [Arch Newbie | Power Dev | Cyber Pro | DevOps | Hoppers]
 # ==============================================================================
@@ -40,6 +41,7 @@ export LC_ALL=C.UTF-8
 #   SHOTLOG_FORMAT   Output format: png (default) | jpg | jpeg
 #   SHOTLOG_QUALITY  JPEG quality: 0 (scrot default) .. 100 (max)
 #                    Ignored for PNG (lossless by design).
+#   SHOTLOG_SILENT   true → no notifications, no info/success output
 #   SHOTLOG_DEBUG    true → verbose per-step trace
 #   SHOTLOG_DRY_RUN  true → print actions without executing scrot
 #   PIC              Override base directory (default: xdg PICTURES)
@@ -55,6 +57,9 @@ export LC_ALL=C.UTF-8
 #   SHOTLOG_FORMAT=jpg shotlog w  # same via env var
 #   shotlog --version             # print version + defaults
 #   shotlog --help                # full help
+#   shotlog --silent w            # active window, no notifications
+#   shotlog -f jpg --silent d     # desktop JPG, quiet mode
+#   SHOTLOG_SILENT=true shotlog w # same via env var
 #
 # 🧩 EXIT CODES:
 #
@@ -67,11 +72,11 @@ set -euo pipefail
 IFS=$'\n\t'
 
 # --- Metadata -----------------------------------------------------------------
-readonly SCRIPT_VERSION="2.2.0"
+readonly SCRIPT_VERSION="2.2.1"
 readonly SCRIPT_NAME="shotlog"
-readonly PROJECT_URL="https://ego.cx/software/en/shotlog"
-readonly REPO_URL="https://github.com/egocx/shotlog"
-readonly AUTHOR_HANDLE="@egocx"
+readonly PROJECT_URL="https://endure.digital/en/lab"
+readonly REPO_URL="https://github.com/iendure/shotlog"
+readonly AUTHOR_HANDLE="@iendure"
 
 # --- Configuration & Environment ---------------------------------------------
 # Base directories (respect xdg-user-dir, allow PIC override)
@@ -337,7 +342,7 @@ explore_captures() {
     local selected_file
     selected_file=$(find "$SHOTLOG_DIR" -type f -iname "*.png" \
         -printf "%T@ %p\n" 2>/dev/null | sort -nr | cut -d' ' -f2- \
-        | rofi -dmenu -i -p "@egocx Explore") || true
+        | rofi -dmenu -i -p "@iendure Explore") || true
     [[ -n "${selected_file:-}" ]] && xdg-open "$selected_file" || log_warn "No file selected."
 }
 
@@ -347,7 +352,7 @@ filesvault() {
         \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \
            -o -iname "*.html" -o -iname "*.txt" -o -iname "*.pdf" \) \
         -size +45k -printf "%T@ %p\n" 2>/dev/null | sort -nr | cut -d' ' -f2- \
-        | rofi -dmenu -i -p "@egocx Vault") || true
+        | rofi -dmenu -i -p "@iendure Vault") || true
     [[ -n "${selected_file:-}" ]] && xdg-open "$selected_file" || log_warn "No file selected."
 }
 
@@ -389,7 +394,7 @@ EOF
 
 show_help() {
     cat <<EOF
-${BOLD}${CYAN}@egocx Shotlog Manager${RESET} v${SCRIPT_VERSION}
+${BOLD}${CYAN}@iendure Shotlog Manager${RESET} v${SCRIPT_VERSION}
 
 ${BOLD}DESCRIPTION${RESET}
   Screenshot orchestration for Arch Linux. Handles multi-monitor setups,
@@ -448,6 +453,16 @@ ${BOLD}EXIT CODES${RESET}
   0  success, or user cancelled an interactive selection
   1  generic error (missing command, capture failed)
   2  invalid format or quality value
+
+${BOLD}VERIFY${RESET}
+  Quick health checks for the installed binary:
+
+    bash -n "$(command -v shotlog)"
+    shotlog --version
+    SHOTLOG_DRY_RUN=true shotlog --silent -f jpg -q 95 w
+    for c in scrot xdotool xprop xrandr rofi; do
+        command -v "$c" || echo "MISSING: $c"
+    done
 
 ${BOLD}KEYWORDS${RESET}
   Arch Linux · Automation · Productivity · ${AUTHOR_HANDLE}
