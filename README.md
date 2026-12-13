@@ -1,5 +1,4 @@
-# ENDURE Shotlog (`shotlog`)
-### *Screenshot orchestration for Arch Linux.*
+# Shotlog by ENDURE: Screenshot orchestration for Arch Linux.
 
 > **Turn screenshot chaos into a searchable, chronological archive. 📸 Monitor-aware capture, active window detection, PNG/JPG with quality control, smart naming, Rofi browser, auto-archive. 🗂️ Silent mode, dry-run, portable Bash.**
 
