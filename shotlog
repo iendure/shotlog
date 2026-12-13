@@ -84,6 +84,7 @@ readonly SHOTLOG_DIR="$DEFAULT_DIR/shotlog"
 : "${SHOTLOG_QUALITY:=90}"
 : "${SHOTLOG_DEBUG:=false}"
 : "${SHOTLOG_DRY_RUN:=false}"
+: "${SHOTLOG_SILENT:=false}"
 
 # Colors (only emit ANSI when stdout is a TTY)
 if [[ -t 1 ]]; then
@@ -94,11 +95,11 @@ else
 fi
 
 # --- Logging helpers ----------------------------------------------------------
-log_info()    { echo -e "${BLUE}${BOLD}i${RESET} $1"; }
-log_success() { echo -e "${GREEN}${BOLD}✓${RESET} $1"; }
+log_info()    { [[ "$SHOTLOG_SILENT" == "true" ]] && return 0; echo -e "${BLUE}${BOLD}i${RESET} $1"; }
+log_success() { [[ "$SHOTLOG_SILENT" == "true" ]] && return 0; echo -e "${GREEN}${BOLD}✓${RESET} $1"; }
 log_warn()    { echo -e "${YELLOW}${BOLD}!${RESET} $1" 1>&2; }
 log_err()     { echo -e "${RED}${BOLD}x${RESET} $1" 1>&2; }
-log_debug()   { [[ "$SHOTLOG_DEBUG" == "true" ]] && echo -e "${CYAN}${BOLD}·${RESET} [debug] $1" 1>&2 || true; }
+log_debug()   { [[ "$SHOTLOG_SILENT" == "true" ]] && return 0; [[ "$SHOTLOG_DEBUG" == "true" ]] && echo -e "${CYAN}${BOLD}·${RESET} [debug] $1" 1>&2 || true; }
 
 die() {
     local msg="$1" code="${2:-1}"
@@ -108,6 +109,7 @@ die() {
 
 # Optional desktop notification (silently no-op when notify-send missing)
 notify() {
+    [[ "$SHOTLOG_SILENT" == "true" ]] && return 0
     command -v notify-send &>/dev/null && notify-send --icon=camera-photo \
         --app-name="Shotlog" "$@" || true
 }
@@ -174,6 +176,10 @@ while [[ $# -gt 0 ]]; do
             fi
             SHOTLOG_QUALITY="$2"
             shift 2
+            ;;
+        --silent|--silence)
+            SHOTLOG_SILENT="true"
+            shift 1
             ;;
         --)
             shift
@@ -377,6 +383,7 @@ Storage:     ${SHOTLOG_DIR}
 Today's dir: $(compute_date_dir)
 Dry-run:     ${SHOTLOG_DRY_RUN}
 Debug:       ${SHOTLOG_DEBUG}
+Silent:      ${SHOTLOG_SILENT}
 EOF
 }
 
@@ -396,6 +403,9 @@ ${BOLD}OPTIONS${RESET}
   -f, --format <png|jpg|jpeg>   Output format (default: png, or \$SHOTLOG_FORMAT)
   -q, --quality <0..100>        JPEG quality: 0=scrot default, 100=max
                                 (ignored for PNG — lossless by design)
+      --silent                  Suppress notifications and info/success output
+                                (warnings and errors are always shown)
+                                Alias: --silence
   -h, --help                    Show this help and exit
   -V, --version                 Show version and current defaults
 
@@ -415,6 +425,7 @@ ${BOLD}ENVIRONMENT${RESET}
   SHOTLOG_QUALITY   0..100                         (default: 90)
   SHOTLOG_DEBUG     true|false                     (default: false)
   SHOTLOG_DRY_RUN   true|false                     (default: false)
+  SHOTLOG_SILENT    true|false                     (default: false)
   PIC               Base directory (default: xdg-user-dir PICTURES)
   SESSION           Session tag in filenames (default: \$DESKTOP_SESSION)
 
