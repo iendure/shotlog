@@ -1,16 +1,13 @@
-<div align="center">
-
-<a href="https://endure.digital">
-  <img src="https://raw.githubusercontent.com/iendure/iendure/refs/heads/main/logo.svg" alt="ENDURE — Built to last" title="ENDURE — Built to last" width="420" />
-</a>
-
 # ENDURE Shotlog (`shotlog`) v2.2.0
-
 ### *Screenshot orchestration for Arch Linux.*
 
 > **Turn screenshot chaos into a searchable, chronological archive. 📸 Monitor-aware capture, active window detection, PNG/JPG with quality control, smart naming, Rofi browser, auto-archive. 🗂️ Silent mode, dry-run, portable Bash.**
 
 **A Declarative, Flag-Driven Screenshot Manager — Multi-Monitor Aware, Active Window Detection, Format & Quality Control (PNG/JPG, 0–100), Rofi Browsing, Chronological Auto-Archive, and a File Vault for Anything Above 45 KB.**
+
+`#screenshot` `#linux` `#arch-linux` `#bash` `#xfce` `#scrot` `#rofi` `#productivity` `#sysadmin` `#endure` `#shotlog`
+
+<a href="https://endure.digital" title="ENDURE Shotlog — Screenshot orchestration for Arch Linux"><img src="https://raw.githubusercontent.com/iendure/shotlog/refs/heads/main/og-image.jpg" alt="ENDURE Shotlog — Screenshot orchestration for Arch Linux" width="100%" /></a>
 
 [![Author](https://img.shields.io/badge/Author-ENDURE%20(%40iendure)-00e0af?style=for-the-badge)](https://github.com/iendure)
 [![Website](https://img.shields.io/badge/Garden-endure.digital-111317?style=for-the-badge)](https://endure.digital)
@@ -22,17 +19,11 @@
 [![Instagram](https://img.shields.io/badge/Instagram-%40endure.digital-E4405F?style=for-the-badge&logo=instagram)](https://www.instagram.com/endure.digital/)
 [![X](https://img.shields.io/badge/X-%40endure__digital-000000?style=for-the-badge&logo=x)](https://x.com/endure_digital)
 
-`#screenshot` `#linux` `#arch-linux` `#bash` `#xfce` `#scrot` `#rofi` `#productivity` `#sysadmin` `#endure` `#shotlog`
-
-</div>
-
-<p align="center">
-  <a href="https://endure.digital" title="ENDURE Shotlog — Screenshot orchestration for Arch Linux">
-    <img src="https://raw.githubusercontent.com/iendure/shotlog/refs/heads/main/og-image.jpg" alt="ENDURE Shotlog — Screenshot orchestration for Arch Linux" width="100%" />
-  </a>
-</p>
-
 ---
+
+<a href="https://endure.digital">
+  <img src="https://raw.githubusercontent.com/iendure/iendure/refs/heads/main/logo.svg" alt="ENDURE — Built to last" title="ENDURE — Built to last" width="420" />
+</a>
 
 ## Executive Summary & Quick Commands
 
@@ -78,6 +69,8 @@ shotlog d        # full desktop (all monitors)
 shotlog m        # monitor under cursor
 shotlog a        # interactive area (ESC cancels cleanly)
 ~~~
+
+<br><br>
 
 ---
 
